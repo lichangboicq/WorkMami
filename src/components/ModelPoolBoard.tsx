@@ -333,7 +333,17 @@ export default function ModelPoolBoard({ pools, models, accountCount, onChange }
   const candidates = useMemo(() => {
     if (!addPool) return [];
     const inPool = new Set(addPool.models.map((m) => m.id));
-    return models.filter((m) => !inPool.has(m.id));
+    // 按价格升序（便宜的在前），credits 无法解析的排最后并保持原顺序
+    return models
+      .filter((m) => !inPool.has(m.id))
+      .map((m, i) => ({ m, i, rate: parseCredits(m.credits) }))
+      .sort((a, b) => {
+        if (a.rate === null && b.rate === null) return a.i - b.i;
+        if (a.rate === null) return 1;
+        if (b.rate === null) return -1;
+        return a.rate === b.rate ? a.i - b.i : a.rate - b.rate;
+      })
+      .map((x) => x.m);
   }, [addPool, models]);
 
   // —— 动态组合倍率预计算（每个池各算一份，依赖 pools/models/accountCount）——
